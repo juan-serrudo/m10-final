@@ -32,16 +32,20 @@ Resources:
         - Key: Name
           Value: Subnet-Lab-IaC
 
-  # Security Group para permitir SSH
+  # Security Group para permitir SSH y HTTP
   MiSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: 'Permitir SSH'
+      GroupDescription: 'Permitir SSH y HTTP'
       VpcId: !Ref MiVPC
       SecurityGroupIngress:
         - IpProtocol: tcp
           FromPort: 22
           ToPort: 22
+          CidrIp: 0.0.0.0/0
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
           CidrIp: 0.0.0.0/0
       Tags:
         - Key: Name
@@ -59,6 +63,19 @@ Resources:
       Tags:
         - Key: Name
           Value: EC2-Lab-IaC
+
+  # Segunda instancia EC2 t2.micro
+  MiInstanciaEC2Secundaria:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: t2.micro
+      ImageId: !Ref AmiId
+      SubnetId: !Ref MiSubnet
+      SecurityGroupIds:
+        - !Ref MiSecurityGroup
+      Tags:
+        - Key: Name
+          Value: EC2-Lab-IaC-Secundaria
 
   # Volumen EBS gp3 de 10 GiB
   MiVolumenEBS:
@@ -78,4 +95,23 @@ Resources:
       InstanceId: !Ref MiInstanciaEC2
       VolumeId: !Ref MiVolumenEBS
       Device: /dev/xvdf
+
+  # Segundo volumen EBS gp3 de 10 GiB
+  MiVolumenEBS2:
+    Type: AWS::EC2::Volume
+    Properties:
+      AvailabilityZone: us-east-1a
+      Size: 10
+      VolumeType: gp3
+      Tags:
+        - Key: Name
+          Value: EBS-Lab-IaC-2
+
+  # Adjuntar segundo volumen a la instancia secundaria
+  AdjuntarVolumen2:
+    Type: AWS::EC2::VolumeAttachment
+    Properties:
+      InstanceId: !Ref MiInstanciaEC2Secundaria
+      VolumeId: !Ref MiVolumenEBS2
+      Device: /dev/xvdg
 
